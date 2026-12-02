@@ -2,125 +2,155 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://discord.com; img-src 'self' https://cdn.discordapp.com data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
-  <meta name="description" content="Discord HypeSquad House Manager - Switch your house easily">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discord HypeSquad House Manager">
   <title>HypeDeck - Discord House Manager</title>
   <link rel="stylesheet" href="/style.css">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1020; color: #fff; }
-    .shell { display: grid; grid-template-columns: 1fr 1fr; height: 100vh; }
-  </style>
 </head>
 <body>
   <div class="aurora aurora-one"></div>
   <div class="aurora aurora-two"></div>
   
-  <main class="shell">
-    <aside class="rail">
-      <div class="brand">
-        <span class="brand-mark">H</span>
-        <div>
-          <strong>HypeDeck</strong>
-          <small>House console</small>
+  <main class="container">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-content">
+        <div class="brand">
+          <div class="brand-icon">H</div>
+          <div>
+            <h1>HypeDeck</h1>
+            <p>House console</p>
+          </div>
         </div>
-      </div>
-      <div class="rail-copy">
-        <span>SESSION MODE</span>
-        <h1>Pick the energy you want to carry.</h1>
-        <p>Your credential stays in application memory for this run only. Closing or refreshing clears the session.</p>
-      </div>
-      <div class="privacy">
-        <span class="pulse"></span> Ephemeral session enabled
+
+        <div class="sidebar-text">
+          <span class="label">SESSION MODE</span>
+          <h2>Pick the energy you want to carry.</h2>
+          <p>Your credential stays in application memory for this run only. Closing or refreshing clears the session.</p>
+        </div>
+
+        <div class="privacy-indicator">
+          <span class="pulse"></span>
+          <span>Ephemeral session enabled</span>
+        </div>
       </div>
     </aside>
 
-    <section class="workspace">
-      <header>
+    <!-- Main Content -->
+    <section class="main">
+      <!-- Header -->
+      <header class="header">
         <div>
           <span class="eyebrow">DISCORD HYPESQUAD</span>
-          <h2>House switcher</h2>
+          <h1>House switcher</h1>
         </div>
-        <button id="logout" class="ghost hidden">Sign out</button>
+        <button id="logout" class="btn-logout hidden">Sign out</button>
       </header>
 
-      <section id="loginView" class="login-view">
-        <div class="login-card">
-          <span class="step">01 / AUTHENTICATE</span>
-          <h3>Start a clean session</h3>
-          <p>Enter your credential once. It is never written to disk and must be entered again next session.</p>
-          
-          <label for="token">Discord token</label>
-          <div class="token-row">
-            <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste token for this session">
-            <button id="toggleToken" class="icon-button" aria-label="Show token">Show</button>
+      <!-- Login View -->
+      <div id="loginView" class="view active">
+        <div class="card">
+          <div class="card-header">
+            <span class="step-label">01 / AUTHENTICATE</span>
+            <h2>Start a clean session</h2>
           </div>
-          
-          <button id="login" class="primary">Continue securely <span>→</span></button>
+
+          <p class="description">Enter your credential once. It is never written to disk and must be entered again next session.</p>
+
+          <div class="form-group">
+            <label for="token">Discord token</label>
+            <div class="input-group">
+              <input 
+                id="token" 
+                type="password" 
+                autocomplete="off" 
+                spellcheck="false" 
+                placeholder="Paste token for this session"
+              >
+              <button id="toggleToken" class="btn-toggle" aria-label="Show token">Show</button>
+            </div>
+          </div>
+
+          <button id="login" class="btn-primary">Continue securely →</button>
+
           <p class="fine-print">This is not an OAuth login. Only use a credential you are authorized to use.</p>
-          
-          <div class="help-section">
+
+          <div class="help-box">
             <details>
-              <summary>How to get your token?</summary>
-              <p>
-                1. Open Discord Developer Portal: <a href="https://discord.com/developers/applications" target="_blank">discord.com/developers</a><br>
-                2. Create a new application or select existing<br>
-                3. Go to "Bot" section<br>
-                4. Copy the bot token<br>
-                <strong>⚠️ Never share your token with anyone!</strong>
-              </p>
+              <summary>⚠️ How to get your token?</summary>
+              <div class="help-content">
+                <ol>
+                  <li>Go to <a href="https://discord.com/developers/applications" target="_blank">Discord Developer Portal</a></li>
+                  <li>Create new application or select existing</li>
+                  <li>Go to "Bot" section</li>
+                  <li>Copy the bot token</li>
+                  <li><strong>Never share your token!</strong></li>
+                </ol>
+              </div>
             </details>
           </div>
         </div>
-      </section>
+      </div>
 
-      <section id="dashboardView" class="dashboard hidden">
-        <div class="profile">
-          <img id="avatar" alt="Profile avatar">
-          <div>
-            <small>ACTIVE SESSION</small>
-            <strong id="displayName"></strong>
-            <span id="handle"></span>
+      <!-- Dashboard View -->
+      <div id="dashboardView" class="view">
+        <!-- Profile Section -->
+        <div class="profile-section">
+          <img id="avatar" class="avatar" alt="Your avatar">
+          <div class="profile-info">
+            <span class="profile-label">ACTIVE SESSION</span>
+            <h3 id="displayName">Loading...</h3>
+            <span id="handle" class="profile-handle">@username</span>
           </div>
         </div>
 
-        <div class="section-title">
-          <div>
-            <span class="step">02 / SELECT</span>
-            <h3>Choose your house</h3>
+        <!-- Divider -->
+        <div class="divider"></div>
+
+        <!-- Selection Section -->
+        <div class="selection-section">
+          <div class="section-header">
+            <div>
+              <span class="step-label">02 / SELECT</span>
+              <h2>Choose your house</h2>
+            </div>
+            <p>Select a card, then confirm the switch.</p>
           </div>
-          <p>Select a card, then confirm the switch.</p>
-        </div>
 
-        <div class="houses">
-          <button class="house bravery" data-house="1" data-name="Bravery">
-            <span class="house-emoji">⚔️</span>
-            <span class="house-num">01</span>
-            <strong>Bravery</strong>
-            <small>Courage in motion</small>
-          </button>
-          <button class="house brilliance" data-house="2" data-name="Brilliance">
-            <span class="house-emoji">💎</span>
-            <span class="house-num">02</span>
-            <strong>Brilliance</strong>
-            <small>Ideas with impact</small>
-          </button>
-          <button class="house balance" data-house="3" data-name="Balance">
-            <span class="house-emoji">⚖️</span>
-            <span class="house-num">03</span>
-            <strong>Balance</strong>
-            <small>Harmony by design</small>
-          </button>
-        </div>
+          <!-- House Cards -->
+          <div class="houses-grid">
+            <button class="house-card" data-house="1" data-name="Bravery">
+              <div class="house-emoji">⚔️</div>
+              <div class="house-num">01</div>
+              <div class="house-name">Bravery</div>
+              <div class="house-desc">Courage in motion</div>
+            </button>
 
-        <div class="actions">
-          <button id="apply" class="primary" disabled>Apply selected house <span>→</span></button>
-          <button id="remove" class="danger">Remove house</button>
-        </div>
-      </section>
+            <button class="house-card" data-house="2" data-name="Brilliance">
+              <div class="house-emoji">💎</div>
+              <div class="house-num">02</div>
+              <div class="house-name">Brilliance</div>
+              <div class="house-desc">Ideas with impact</div>
+            </button>
 
-      <div id="status" role="status" aria-live="polite" class="status-message"></div>
+            <button class="house-card" data-house="3" data-name="Balance">
+              <div class="house-emoji">⚖️</div>
+              <div class="house-num">03</div>
+              <div class="house-name">Balance</div>
+              <div class="house-desc">Harmony by design</div>
+            </button>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="actions">
+            <button id="apply" class="btn-primary" disabled>Apply selected house →</button>
+            <button id="remove" class="btn-danger">Remove house</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Message -->
+      <div id="status" class="status-message" role="status" aria-live="polite"></div>
     </section>
   </main>
 

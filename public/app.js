@@ -4,46 +4,44 @@ let sessionToken = null;
 let selectedHouse = null;
 
 // DOM elements
-const $ = selector => document.querySelector(selector);
-const $$ = selector => [...document.querySelectorAll(selector)];
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
 
-// Status display
+// Set status message
 function setStatus(message = '', type = '') {
   const status = $('#status');
   status.textContent = message;
   status.className = `status-message ${type}`;
   
   if (message) {
+    status.classList.add('show');
     setTimeout(() => {
-      if (status.textContent === message) {
-        status.className = 'status-message';
-        status.textContent = '';
-      }
-    }, 5000);
+      status.classList.remove('show');
+    }, 4000);
   }
 }
 
 // Set UI state
 function setBusy(busy) {
-  $$('button').forEach(button => {
-    button.disabled = busy || (button.id === 'apply' && !selectedHouse);
+  $$('button').forEach(btn => {
+    btn.disabled = busy || (btn.id === 'apply' && !selectedHouse);
   });
 }
 
 // Show login view
 function showLogin() {
-  $('#dashboardView').classList.add('hidden');
+  $('#loginView').classList.add('active');
+  $('#dashboardView').classList.remove('active');
   $('#logout').classList.add('hidden');
-  $('#loginView').classList.remove('hidden');
   $('#token').value = '';
   selectedHouse = null;
-  $$('.house').forEach(card => card.classList.remove('selected'));
+  $$('.house-card').forEach(card => card.classList.remove('selected'));
 }
 
 // Show dashboard view
 function showDashboard() {
-  $('#loginView').classList.add('hidden');
-  $('#dashboardView').classList.remove('hidden');
+  $('#loginView').classList.remove('active');
+  $('#dashboardView').classList.add('active');
   $('#logout').classList.remove('hidden');
 }
 
@@ -104,7 +102,7 @@ $('#login').addEventListener('click', async () => {
     $('#handle').textContent = `@${user.username}`;
     $('#avatar').src = user.avatar
       ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
-      : '/icon.png';
+      : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"%3E%3Ccircle cx="40" cy="40" r="40" fill="%235865f2"/%3E%3C/svg%3E';
 
     showDashboard();
     setStatus('Session ready. Choose a house.', 'success');
@@ -117,14 +115,14 @@ $('#login').addEventListener('click', async () => {
 });
 
 // House selection
-$$('.house').forEach(card => {
+$$('.house-card').forEach(card => {
   card.addEventListener('click', () => {
     if (!card.disabled) {
       selectedHouse = {
         id: Number(card.dataset.house),
         name: card.dataset.name
       };
-      $$('.house').forEach(item => {
+      $$('.house-card').forEach(item => {
         item.classList.toggle('selected', item === card);
       });
       $('#apply').disabled = false;
@@ -155,7 +153,7 @@ $('#apply').addEventListener('click', async () => {
 
 // Remove house
 $('#remove').addEventListener('click', async () => {
-  if (!confirm('Are you sure you want to remove your house?')) return;
+  if (!confirm('Remove your HypeSquad house?')) return;
 
   setBusy(true);
   setStatus('Removing HypeSquad house…', 'info');
@@ -164,7 +162,7 @@ $('#remove').addEventListener('click', async () => {
     await discordRequest('/hypesquad/online', { method: 'DELETE' });
     setStatus('HypeSquad house removed.', 'success');
     selectedHouse = null;
-    $$('.house').forEach(card => card.classList.remove('selected'));
+    $$('.house-card').forEach(card => card.classList.remove('selected'));
     $('#apply').disabled = true;
   } catch (error) {
     setStatus(error.message, 'error');
