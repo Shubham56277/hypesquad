@@ -19,12 +19,10 @@
 
 html, body {
   height: 100%;
+  width: 100%;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
-}
-
-body {
   overflow: hidden;
 }
 
