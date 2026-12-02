@@ -1,57 +1,69 @@
-const API_BASE = 'https://discord.com/api/v9';
+// ========================================
+// STATE MANAGEMENT
+// ========================================
 
 let sessionToken = null;
 let selectedHouse = null;
 
-// DOM Utilities
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => document.querySelectorAll(sel);
+// ========================================
+// DOM UTILITIES
+// ========================================
 
-// ===== TOAST SYSTEM =====
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => document.querySelectorAll(selector);
+
+// ========================================
+// TOAST NOTIFICATION SYSTEM
+// ========================================
+
 class Toast {
-  constructor(title, message, type = 'info', duration = 4000) {
+  constructor(title, message = '', type = 'info', duration = 4000) {
     this.title = title;
     this.message = message;
     this.type = type;
     this.duration = duration;
-    this.element = null;
   }
 
   show() {
     const container = $('#toastContainer');
-    this.element = document.createElement('div');
-    this.element.className = `toast toast-${this.type}`;
+    const toast = document.createElement('div');
+    toast.className = 'toast';
 
     const icons = {
-      success: '✓',
-      error: '✕',
-      warning: '⚠',
-      info: 'ℹ'
+      success: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
+      error: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
+      warning: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+      info: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`
     };
 
-    this.element.innerHTML = `
-      <div class="toast-icon">${icons[this.type] || '•'}</div>
+    toast.innerHTML = `
+      <div class="toast-icon">${icons[this.type] || icons.info}</div>
       <div class="toast-content">
         <div class="toast-title">${this.title}</div>
-        ${this.message ? `<p class="toast-message">${this.message}</p>` : ''}
+        ${this.message ? `<div class="toast-message">${this.message}</div>` : ''}
       </div>
-      <button class="toast-close" aria-label="Close notification">×</button>
+      <button class="toast-close" aria-label="Close notification">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
     `;
 
-    const closeBtn = this.element.querySelector('.toast-close');
-    closeBtn.addEventListener('click', () => this.remove());
+    const closeBtn = toast.querySelector('.toast-close');
+    closeBtn.addEventListener('click', () => this.remove(toast));
 
-    container.appendChild(this.element);
+    container.appendChild(toast);
 
     if (this.duration > 0) {
-      setTimeout(() => this.remove(), this.duration);
+      setTimeout(() => this.remove(toast), this.duration);
     }
   }
 
-  remove() {
-    if (!this.element) return;
-    this.element.classList.add('removing');
-    setTimeout(() => this.element?.remove?.(), 300);
+  remove(toast) {
+    if (!toast || !toast.parentElement) return;
+    toast.classList.add('removing');
+    setTimeout(() => toast.remove(), 200);
   }
 }
 
@@ -59,34 +71,54 @@ function showToast(title, message = '', type = 'info', duration = 4000) {
   new Toast(title, message, type, duration).show();
 }
 
-// ===== VIEW MANAGEMENT =====
-function switchView(viewName) {
-  $$('.view').forEach(view => view.classList.remove('active'));
-  $(`#${viewName}View`).classList.add('active');
+// ========================================
+// VIEW MANAGEMENT
+// ========================================
 
-  $$('.nav-item').forEach(item => item.classList.remove('active'));
-  $(`.nav-item[data-view="${viewName}"]`)?.classList.add('active');
+function switchView(viewName) {
+  // Update views
+  $$('.view').forEach(view => view.classList.remove('active'));
+  $(`#${viewName}View`)?.classList.add('active');
+
+  // Update navigation
+  $$('.nav-link').forEach(link => link.classList.remove('active'));
+  $(`.nav-link[data-view="${viewName}"]`)?.classList.add('active');
+
+  // Update logout buttons visibility
+  const isAuthenticated = viewName === 'dashboard';
+  const logoutBtns = ['#sidebarLogout', '#headerLogout'];
+  
+  logoutBtns.forEach(selector => {
+    const btn = $(selector);
+    if (btn) {
+      if (isAuthenticated) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+  });
 }
 
 function showLoginView() {
   switchView('login');
-  $('#logout-btn').classList.add('hidden');
-  $('#logout-top').classList.add('hidden');
-  $('#token').value = '';
+  $('#tokenInput').value = '';
   selectedHouse = null;
   $$('.house-card').forEach(card => card.classList.remove('selected'));
+  $('#applyBtn').disabled = true;
 }
 
 function showDashboardView() {
   switchView('dashboard');
-  $('#logout-btn').classList.remove('hidden');
-  $('#logout-top').classList.remove('hidden');
 }
 
-// ===== DISCORD API =====
+// ========================================
+// DISCORD API
+// ========================================
+
 async function discordRequest(endpoint, options = {}) {
   if (!sessionToken) {
-    throw new Error('Authentication required');
+    throw new Error('Authentication required. Please sign in first.');
   }
 
   try {
@@ -113,189 +145,255 @@ async function discordRequest(endpoint, options = {}) {
   }
 }
 
-// ===== UTILITY FUNCTIONS =====
+// ========================================
+// UI HELPERS
+// ========================================
+
 function setButtonLoading(button, loading = true) {
   if (loading) {
     button.disabled = true;
-    button.dataset.originalText = button.textContent;
-    button.innerHTML = '<span style="opacity: 0.6;">Loading…</span>';
+    button.dataset.originalText = button.innerHTML;
+    button.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite;">
+        <line x1="12" y1="2" x2="12" y2="6"></line>
+        <line x1="12" y1="18" x2="12" y2="22"></line>
+        <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+        <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+        <line x1="2" y1="12" x2="6" y2="12"></line>
+        <line x1="18" y1="12" x2="22" y2="12"></line>
+        <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+        <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+      </svg>
+      <span>Loading...</span>
+    `;
   } else {
     button.disabled = false;
-    button.textContent = button.dataset.originalText || 'Continue';
+    button.innerHTML = button.dataset.originalText || 'Continue';
   }
 }
 
-// ===== EVENT LISTENERS =====
+// ========================================
+// EVENT HANDLERS
+// ========================================
+
+// Mobile Menu Toggle
+const mobileMenuBtn = $('#mobileMenuBtn');
+const sidebar = $('#sidebar');
+const sidebarOverlay = $('#sidebarOverlay');
+
+function toggleMobileMenu() {
+  sidebar?.classList.toggle('open');
+}
+
+mobileMenuBtn?.addEventListener('click', toggleMobileMenu);
+sidebarOverlay?.addEventListener('click', toggleMobileMenu);
 
 // Token Visibility Toggle
-$('#toggleToken')?.addEventListener('click', () => {
-  const input = $('#token');
-  const isPassword = input.type === 'password';
-  input.type = isPassword ? 'text' : 'password';
+$('#toggleVisibility')?.addEventListener('click', function() {
+  const input = $('#tokenInput');
+  const iconEye = this.querySelector('.icon-eye');
+  const iconEyeOff = this.querySelector('.icon-eye-off');
+  
+  if (input.type === 'password') {
+    input.type = 'text';
+    iconEye.classList.add('hidden');
+    iconEyeOff.classList.remove('hidden');
+  } else {
+    input.type = 'password';
+    iconEye.classList.remove('hidden');
+    iconEyeOff.classList.add('hidden');
+  }
 });
 
-// Navigation
-$$('.nav-item').forEach(item => {
-  item.addEventListener('click', () => {
-    const view = item.dataset.view;
+// Navigation Links
+$$('.nav-link').forEach(link => {
+  link.addEventListener('click', function() {
+    const view = this.dataset.view;
+    
+    // Close mobile menu
+    if (window.innerWidth <= 768) {
+      sidebar?.classList.remove('open');
+    }
+    
     if (view === 'login') {
       showLoginView();
     } else if (view === 'dashboard' && sessionToken) {
       showDashboardView();
+    } else if (view === 'dashboard' && !sessionToken) {
+      showToast('Authentication Required', 'Please sign in to access the dashboard', 'warning');
     }
   });
 });
 
-// Sidebar Toggle (Mobile)
-$('.sidebar-toggle')?.addEventListener('click', () => {
-  $('.sidebar').classList.toggle('open');
-});
-
-// Close sidebar on nav click (Mobile)
-$$('.nav-item').forEach(item => {
-  item.addEventListener('click', () => {
-    if (window.innerWidth <= 768) {
-      $('.sidebar').classList.remove('open');
-    }
-  });
-});
-
-// Login Form
-$('#loginForm')?.addEventListener('submit', async (e) => {
+// Authentication Form
+$('#authForm')?.addEventListener('submit', async function(e) {
   e.preventDefault();
-
-  const token = String($('#token').value || '').trim();
-  const loginBtn = $('#login');
-
+  
+  const tokenInput = $('#tokenInput');
+  const token = tokenInput.value.trim();
+  const submitBtn = $('#signInBtn');
+  
   if (!token) {
-    showToast('Error', 'Please enter your Discord token', 'error');
+    showToast('Validation Error', 'Please enter your Discord token', 'error');
+    tokenInput.focus();
     return;
   }
-
+  
   if (/\s/.test(token)) {
-    showToast('Error', 'Token cannot contain spaces', 'error');
+    showToast('Validation Error', 'Token cannot contain spaces', 'error');
+    tokenInput.focus();
     return;
   }
-
-  setButtonLoading(loginBtn);
-  showToast('Authenticating', 'Please wait…', 'info', 10000);
-
+  
+  setButtonLoading(submitBtn, true);
+  
   try {
     sessionToken = token;
     const user = await discordRequest('/users/@me');
-
-    $('#displayName').textContent = user.global_name || user.username;
-    $('#handle').textContent = `@${user.username}`;
-
-    if (user.avatar) {
-      $('#avatar').src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`;
-    } else {
-      $('#avatar').src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="50" fill="%235865f2"/%3E%3C/svg%3E';
-    }
-
+    
+    // Update profile
+    $('#userName').textContent = user.global_name || user.username;
+    $('#userHandle').textContent = `@${user.username}`;
+    
+    // Set avatar
+    const avatarUrl = user.avatar 
+      ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
+      : `https://cdn.discordapp.com/embed/avatars/${user.discriminator % 5}.png`;
+    
+    $('#userAvatar').src = avatarUrl;
+    
+    // Show dashboard
     showDashboardView();
-    showToast('Success', `Welcome, ${user.username}!`, 'success');
+    showToast('Welcome!', `Signed in as ${user.username}`, 'success');
+    
+    // Close mobile menu if open
+    if (window.innerWidth <= 768) {
+      sidebar?.classList.remove('open');
+    }
+    
   } catch (error) {
     sessionToken = null;
-    showToast('Error', error.message, 'error');
+    showToast('Authentication Failed', error.message, 'error');
   } finally {
-    setButtonLoading(loginBtn, false);
+    setButtonLoading(submitBtn, false);
   }
 });
 
 // House Selection
 $$('.house-card').forEach(card => {
-  card.addEventListener('click', () => {
+  card.addEventListener('click', function() {
     if (!sessionToken) {
-      showToast('Error', 'Please authenticate first', 'error');
+      showToast('Authentication Required', 'Please sign in first', 'warning');
       return;
     }
-
+    
     selectedHouse = {
-      id: Number(card.dataset.house),
-      name: card.dataset.name
+      id: parseInt(this.dataset.house),
+      name: this.dataset.name
     };
-
-    $$('.house-card').forEach(item => {
-      item.classList.toggle('selected', item === card);
-    });
-
-    $('#apply').disabled = false;
-    showToast('Selected', `${selectedHouse.name}`, 'info');
+    
+    // Update selection UI
+    $$('.house-card').forEach(c => c.classList.remove('selected'));
+    this.classList.add('selected');
+    
+    // Enable apply button
+    $('#applyBtn').disabled = false;
+    
+    showToast('House Selected', `You selected ${selectedHouse.name}`, 'info', 2000);
   });
 });
 
 // Apply House
-$('#apply')?.addEventListener('click', async () => {
+$('#applyBtn')?.addEventListener('click', async function() {
   if (!selectedHouse) {
-    showToast('Error', 'Please select a house first', 'error');
+    showToast('Selection Required', 'Please select a house first', 'warning');
     return;
   }
-
-  const applyBtn = $('#apply');
-  setButtonLoading(applyBtn);
-  showToast('Applying', `Switching to ${selectedHouse.name}…`, 'info', 10000);
-
+  
+  setButtonLoading(this, true);
+  
   try {
     await discordRequest('/hypesquad/online', {
       method: 'POST',
       body: { house_id: selectedHouse.id }
     });
-    showToast('Success', `${selectedHouse.name} has been applied`, 'success');
+    
+    showToast('Success!', `You've joined House ${selectedHouse.name}`, 'success');
   } catch (error) {
-    showToast('Error', error.message, 'error');
+    showToast('Request Failed', error.message, 'error');
   } finally {
-    setButtonLoading(applyBtn, false);
+    setButtonLoading(this, false);
   }
 });
 
 // Remove House
-$('#remove')?.addEventListener('click', async () => {
-  if (!confirm('Remove your HypeSquad house?')) return;
-
-  const removeBtn = $('#remove');
-  setButtonLoading(removeBtn);
-  showToast('Removing', 'Please wait…', 'info', 10000);
-
+$('#removeBtn')?.addEventListener('click', async function() {
+  if (!confirm('Are you sure you want to remove your current HypeSquad house?')) {
+    return;
+  }
+  
+  setButtonLoading(this, true);
+  
   try {
     await discordRequest('/hypesquad/online', { method: 'DELETE' });
-    showToast('Success', 'House removed', 'success');
+    
+    // Reset selection
     selectedHouse = null;
     $$('.house-card').forEach(card => card.classList.remove('selected'));
-    $('#apply').disabled = true;
+    $('#applyBtn').disabled = true;
+    
+    showToast('House Removed', 'Successfully removed your HypeSquad house', 'success');
   } catch (error) {
-    showToast('Error', error.message, 'error');
+    showToast('Request Failed', error.message, 'error');
   } finally {
-    setButtonLoading(removeBtn, false);
+    setButtonLoading(this, false);
   }
 });
 
-// Logout
+// Logout Handlers
 function logout() {
-  if (confirm('Sign out?')) {
-    sessionToken = null;
-    showLoginView();
-    showToast('Logged out', '', 'success');
+  if (!confirm('Are you sure you want to sign out?')) {
+    return;
   }
+  
+  sessionToken = null;
+  selectedHouse = null;
+  showLoginView();
+  showToast('Signed Out', 'You have been signed out successfully', 'info');
 }
 
-$('#logout-btn')?.addEventListener('click', logout);
-$('#logout-top')?.addEventListener('click', logout);
+$('#sidebarLogout')?.addEventListener('click', logout);
+$('#headerLogout')?.addEventListener('click', logout);
 
-// Enter Key on Token Input
-$('#token')?.addEventListener('keydown', (e) => {
+// Enter Key Support
+$('#tokenInput')?.addEventListener('keydown', function(e) {
   if (e.key === 'Enter') {
-    $('#loginForm')?.dispatchEvent(new Event('submit'));
+    e.preventDefault();
+    $('#authForm').dispatchEvent(new Event('submit'));
   }
 });
 
-// Clear Session on Unload
+// Clear Session on Page Unload
 window.addEventListener('beforeunload', () => {
   sessionToken = null;
+  selectedHouse = null;
 });
 
-// Initialize
+// Add spin animation
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+`;
+document.head.appendChild(style);
+
+// ========================================
+// INITIALIZATION
+// ========================================
+
 document.addEventListener('DOMContentLoaded', () => {
   showLoginView();
-  showToast('Ready', 'Enter your Discord token to continue', 'info', 3000);
+  showToast('Welcome to HypeDeck', 'Sign in with your Discord token to get started', 'info', 5000);
 });
