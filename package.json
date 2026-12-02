@@ -1,0 +1,27 @@
+{
+  "name": "hypedeck-web",
+  "version": "1.0.0",
+  "description": "Discord HypeSquad House Manager - Web Version",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "echo 'No build needed for web version'"
+  },
+  "keywords": [
+    "discord",
+    "hypesquad",
+    "badge",
+    "manager"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "engines": {
+    "node": "18.x"
+  }
+}
